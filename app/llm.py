@@ -8,15 +8,26 @@ import json
 import logging
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = (
-    "You are an email security filter. Classify the email as spam (unsolicited, "
-    "fraudulent, phishing or bulk advertising) or ham (legitimate). Reply only with "
-    'JSON: {"label": "spam" or "ham", "reason": "<one short sentence>"}.'
-)
 MAX_EMAIL_CHARS = 4000
+PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+DEFAULT_PROMPT_VERSION = "v1"
+
+
+def load_prompt(version: str = DEFAULT_PROMPT_VERSION) -> str:
+    """Reads prompts/<version>.txt. Prompts are versioned files, never edited in place."""
+    if not version.replace("-", "").replace("_", "").replace(".", "").isalnum():
+        raise ValueError(f"Invalid prompt version: {version!r}")
+    path = PROMPTS_DIR / f"{version}.txt"
+    if not path.is_file():
+        raise ValueError(f"Unknown prompt version {version!r} (no {path})")
+    return path.read_text(encoding="utf-8").strip()
+
+
+SYSTEM_PROMPT = load_prompt()  # v1, kept for the local model and existing imports
 
 
 class LLMError(RuntimeError):
@@ -27,6 +38,7 @@ class LLMError(RuntimeError):
 class LLMResult:
     label: str
     reason: str
+    prompt_version: str = DEFAULT_PROMPT_VERSION
 
 
 def parse_response(content: str | None) -> LLMResult:
@@ -42,9 +54,13 @@ def parse_response(content: str | None) -> LLMResult:
 
 
 class LLMClassifier:
-    def __init__(self, client, model: str, cache_size: int = 1024):
+    def __init__(
+        self, client, model: str, cache_size: int = 1024, prompt_version: str = DEFAULT_PROMPT_VERSION
+    ):
         self._client = client
         self._model = model
+        self.prompt_version = prompt_version
+        self._prompt = load_prompt(prompt_version)
         self._cached_classify = lru_cache(maxsize=cache_size)(self._classify_uncached)
         # Running totals for cost tracking (calls that reached the API).
         self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
@@ -59,7 +75,7 @@ class LLMClassifier:
                 temperature=0,
                 response_format={"type": "json_object"},
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": self._prompt},
                     {"role": "user", "content": f"Subject: {subject}\n\n{body}"},
                 ],
             )
@@ -70,7 +86,8 @@ class LLMClassifier:
         if usage is not None:
             self.usage["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
             self.usage["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
-        return parse_response(response.choices[0].message.content)
+        result = parse_response(response.choices[0].message.content)
+        return LLMResult(result.label, result.reason, self.prompt_version)
 
 
 def build_llm_classifier(settings) -> LLMClassifier | None:
@@ -104,5 +121,7 @@ def build_llm_classifier(settings) -> LLMClassifier | None:
         )
         model = settings.openai_model
 
-    logger.info("LLM fallback enabled (%s, %s)", settings.llm_provider, model)
-    return LLMClassifier(client, model)
+    logger.info(
+        "LLM fallback enabled (%s, %s, prompt %s)", settings.llm_provider, model, settings.prompt_version
+    )
+    return LLMClassifier(client, model, prompt_version=settings.prompt_version)

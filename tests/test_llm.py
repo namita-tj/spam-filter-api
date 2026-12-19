@@ -132,3 +132,22 @@ def test_token_usage_is_tracked():
     llm.classify("a", "b")  # cached: no new call, no new tokens
     llm.classify("c", "d")
     assert llm.usage == {"calls": 2, "prompt_tokens": 240, "completion_tokens": 30}
+
+
+def test_prompt_is_loaded_from_versioned_file_and_reported():
+    from app.llm import SYSTEM_PROMPT, load_prompt
+
+    client, calls = fake_client('{"label": "spam", "reason": "x"}')
+    result = LLMClassifier(client, model="m", prompt_version="v2").classify("s", "b")
+    assert result.prompt_version == "v2"
+    assert calls[0]["messages"][0]["content"] == load_prompt("v2")
+    assert LLMClassifier(client, model="m").classify("s2", "b").prompt_version == "v1"
+    assert SYSTEM_PROMPT == load_prompt("v1")
+
+
+@pytest.mark.parametrize("version", ["v99", "../app/llm", ""])
+def test_unknown_prompt_version_is_rejected(version):
+    from app.llm import load_prompt
+
+    with pytest.raises(ValueError):
+        load_prompt(version)

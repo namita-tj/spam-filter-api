@@ -33,6 +33,7 @@ class Settings:
     azure_api_version: str
     llm_timeout_seconds: float
     log_level: str
+    prompt_version: str = "v1"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -67,6 +68,7 @@ class Settings:
             azure_api_version=_env("AZURE_OPENAI_API_VERSION", "2024-10-21"),
             llm_timeout_seconds=float(_env("LLM_TIMEOUT_SECONDS", "10")),
             log_level=_env("LOG_LEVEL", "INFO").upper(),
+            prompt_version=_env("PROMPT_VERSION", "v1"),
         )
 
 
