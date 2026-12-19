@@ -52,6 +52,7 @@ class PredictResponse(BaseModel):
     source: str = Field(description="Which stage decided: model, llm or rules")
     spam_probability: float = Field(description="DistilBERT spam probability")
     reason: str | None = Field(default=None, description="Explanation from the LLM or rules")
+    prompt_version: str | None = Field(default=None, description="Prompt version used when source is llm")
     explanation: ModelExplanation | None = Field(
         default=None, description="Word attributions for the model score; only with ?explain=true"
     )
@@ -123,17 +124,19 @@ def create_app(spam_filter: SpamFilter | None = None) -> FastAPI:
 
         prediction = spam_filter.classify(request.subject, request.text)
         logger.info(
-            "label=%s source=%s p=%.3f explain=%s",
+            "label=%s source=%s p=%.3f explain=%s prompt_version=%s",
             prediction.label,
             prediction.source,
             prediction.spam_probability,
             explain,
+            prediction.prompt_version,
             # custom dimensions in Application Insights (ignored by plain logging)
             extra={
                 "label": prediction.label,
                 "source": prediction.source,
                 "spam_probability": round(prediction.spam_probability, 4),
                 "explain": explain,
+                "prompt_version": prediction.prompt_version,
             },
         )
 
@@ -147,6 +150,7 @@ def create_app(spam_filter: SpamFilter | None = None) -> FastAPI:
             source=prediction.source,
             spam_probability=round(prediction.spam_probability, 4),
             reason=prediction.reason,
+            prompt_version=prediction.prompt_version,
             explanation=explanation,
         )
 

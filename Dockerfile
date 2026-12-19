@@ -17,6 +17,7 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 RUN useradd --create-home appuser && mkdir -p /app/spam_detection_model \
     && chown -R appuser:appuser /app
 COPY --chown=appuser:appuser app/ ./app/
+COPY --chown=appuser:appuser prompts/ ./prompts/
 USER appuser
 
 EXPOSE 8000

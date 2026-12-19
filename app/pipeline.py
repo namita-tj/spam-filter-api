@@ -21,6 +21,7 @@ class Prediction:
     source: str
     spam_probability: float
     reason: str | None = None
+    prompt_version: str | None = None  # set when the LLM decided
 
 
 class SpamFilter:
@@ -43,7 +44,7 @@ class SpamFilter:
         if self.llm is not None:
             try:
                 result = self.llm.classify(subject, body)
-                return Prediction(result.label, "llm", p, result.reason)
+                return Prediction(result.label, "llm", p, result.reason, result.prompt_version)
             except LLMError as exc:
                 logger.warning("LLM fallback failed, using rules: %s", exc)
 

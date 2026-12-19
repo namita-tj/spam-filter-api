@@ -1,0 +1,24 @@
+{"subject": "Your Amazon order has shipped", "body": "Your order #112-4567 shipped and arrives Thursday. Track it in Your Orders on amazon.com.", "label": 0}
+{"subject": "Password reset requested", "body": "You asked to reset your password. Use this code in the app: 482913. If this wasn't you, ignore this email.", "label": 0}
+{"subject": "Meeting moved to 3pm", "body": "Hi team, the roadmap review moves to 3pm today. Same room. Please bring the Q4 numbers.", "label": 0}
+{"subject": "Invoice 2231 for November", "body": "Hi, attached is invoice 2231 for the November consulting work, due in 30 days. Thanks, Priya", "label": 0}
+{"subject": "New sign-in to your account", "body": "We noticed a sign-in from Chrome on Windows in Chennai. If this was you, no action is needed.", "label": 0}
+{"subject": "Weekly digest: 5 new articles", "body": "Your weekly digest from the newsletter you subscribed to. Unsubscribe any time at the bottom.", "label": 0}
+{"subject": "URGENT: please review before noon", "body": "Hi Sam, urgent: the client contract needs your review before noon. I left comments in the shared doc.", "label": 0}
+{"subject": "Your bank statement is ready", "body": "Your November statement is available. Log in through the official app to view it.", "label": 0}
+{"subject": "Free ticket to the conference", "body": "As a speaker you get a free ticket to PyCon. Register with the code in your speaker packet.", "label": 0}
+{"subject": "Refund processed", "body": "Your refund of 24.99 EUR was issued to your original payment method and arrives in 5 days.", "label": 0}
+{"subject": "Interview invitation", "body": "Thanks for applying. We would like to invite you to a 30 minute call on Monday. Reply with a time that suits you.", "label": 0}
+{"subject": "Package delivery attempt failed", "body": "Courier note: we missed you. Pick up your parcel at the depot on Elm Street with ID, open 9-5.", "label": 0}
+{"subject": "Verify your account now", "body": "Your account will be closed in 24 hours. Click http://secure-login.example-verify.com to confirm your password.", "label": 1}
+{"subject": "You have won 500 EUR!", "body": "Congratulations, you were selected. Claim your prize now by paying a small 5 EUR processing fee.", "label": 1}
+{"subject": "Invoice overdue - pay today", "body": "Final notice: invoice attached is overdue. Pay via the link within 2 hours to avoid legal action. No reply needed.", "label": 1}
+{"subject": "PayPal: unusual activity", "body": "We limited your PayPal account. Confirm your card number and CVV here to restore access.", "label": 1}
+{"subject": "Cheap meds, no prescription", "body": "Buy pills online at 80% discount. Discreet shipping worldwide. Click now.", "label": 1}
+{"subject": "Re: payment details changed", "body": "Hello, our bank details changed. Please send the next payment to the new account below and confirm quickly.", "label": 1}
+{"subject": "Work from home, earn 5000/week", "body": "No experience needed. Reply with your bank details to start today and get paid instantly.", "label": 1}
+{"subject": "Your mailbox is full", "body": "Your mailbox quota is exceeded. Login at the link to upgrade storage or lose incoming mail.", "label": 1}
+{"subject": "Exclusive offer just for you", "body": "Limited time: 90% off luxury watches. Unsubscribe not available. Buy now at the link.", "label": 1}
+{"subject": "Security alert: confirm identity", "body": "Microsoft detected a problem. Enter your password at http://ms-support-help.example to keep your account.", "label": 1}
+{"subject": "Gift card needed urgently", "body": "Hi, I'm in a meeting and can't talk. Please buy 4 gift cards of 100 EUR and send me the codes. Keep it between us.", "label": 1}
+{"subject": "Crypto doubling event", "body": "Send 0.1 BTC to the address below and receive 0.2 BTC back within an hour. Guaranteed.", "label": 1}

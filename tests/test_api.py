@@ -39,6 +39,7 @@ def test_predict_model_decision(client_for):
         "source": "model",
         "spam_probability": 0.97,
         "reason": None,
+        "prompt_version": None,
         "explanation": None,
     }
 

@@ -187,6 +187,23 @@ builds the Docker image and deploys it to Azure.
 [Phishing Email Detection](https://huggingface.co/datasets/zefang-liu/phishing-email-dataset) dataset (LGPL-3.0) and
 are only used for testing.
 
+### 🧪 Prompt versions
+The LLM prompt is a versioned file in [`prompts/`](prompts) (`v1.txt` is the original, `v2.txt` adds rules and
+examples for borderline mail). Pick one with `PROMPT_VERSION`; `/predict` returns `prompt_version` when the LLM
+decided, and it is logged with every classification. Compare versions on 24 hand-written hard cases
+([`evaluation/hard_cases.jsonl`](evaluation/hard_cases.jsonl)):
+
+```
+OPENAI_API_KEY=... python -m evaluation.compare_prompts --versions v1 v2 --out reports/prompt_comparison.md
+```
+
+| Prompt | Accuracy | False positives | False negatives |
+| --- | ---: | ---: | ---: |
+| v1 | _not run yet_ | | |
+| v2 | _not run yet_ | | |
+
+Takeaway: _to be filled in after the run._
+
 ### 🌱 What's next
 Retraining on a mix of Enron and recent email, sending emails that look unlike the training data to the LLM, trying a
 7–8B open model with a few examples in the prompt, and running Integrated Gradients with more steps.
