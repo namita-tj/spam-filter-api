@@ -26,3 +26,11 @@ def test_describe_error_uses_cause_and_masks_keys():
     except LLMError as exc:
         text = describe_error(exc)
     assert text.startswith("ValueError") and "abc123" not in text
+
+
+def test_ollama_classifier_points_at_local_openai_endpoint():
+    from evaluation.compare_prompts import build_ollama_classifier
+
+    clf = build_ollama_classifier("llama3.2", "v2", "http://localhost:11434/")
+    assert clf.prompt_version == "v2"
+    assert str(clf._client.base_url).rstrip("/") == "http://localhost:11434/v1"
