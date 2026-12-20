@@ -29,8 +29,8 @@ param deployApp bool = true
 @description('Your Entra object ID (az ad signed-in-user show --query id -o tsv): lets you upload the model.')
 param adminPrincipalId string
 
-@description('GitHub repository allowed to deploy, as owner/name (case as on GitHub).')
-param githubRepository string = 'namita-tj/spam-filter-api'
+@description('GitHub repository allowed to deploy, as GitHub now puts it in the OIDC subject: owner@ownerId/name@repoId (case as on GitHub).')
+param githubRepository string = 'namita-tj@90746322/spam-filter-api@757239536'
 
 @description('Branch that deploys.')
 param githubBranch string = 'main'
