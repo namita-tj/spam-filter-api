@@ -197,12 +197,15 @@ decided, and it is logged with every classification. Compare versions on 24 hand
 OPENAI_API_KEY=... python -m evaluation.compare_prompts --versions v1 v2 --out reports/prompt_comparison.md
 ```
 
-| Prompt | Accuracy | False positives | False negatives |
-| --- | ---: | ---: | ---: |
-| v1 | _not run yet_ | | |
-| v2 | _not run yet_ | | |
+Local run with llama3.2 via Ollama (`python -m evaluation.compare_prompts --provider ollama --versions v1 v2`):
 
-Takeaway: _to be filled in after the run._
+| Prompt | Accuracy | False positives (ham flagged) | False negatives (spam missed) |
+| --- | ---: | ---: | ---: |
+| v1 | 87.5% | 1 | 2 |
+| v2 | 87.5% | 0 | 3 |
+
+Takeaway: both prompts score the same. v2 trades the one real email v1 flagged for one extra missed spam.
+24 cases is too small to call a winner, so `v1` stays the default.
 
 ### 🌱 What's next
 Retraining on a mix of Enron and recent email, sending emails that look unlike the training data to the LLM, trying a
