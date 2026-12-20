@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 
-from app.explain import Explanation, merge_wordpieces
+from app.explain import Explanation, completeness_error, merge_wordpieces, pick_baseline
 
 # Hugging Face TF models need Keras 2 (the tf_keras package); TensorFlow 2.16+ defaults to Keras 3.
 # Must be set before TensorFlow is first imported.
@@ -69,9 +69,15 @@ class DistilBertClassifier:
     def explain(self, text: str, steps: int = 32, batch_size: int = 16) -> Explanation:
         """Integrated Gradients on the input embeddings.
 
-        Baseline: the same sequence with every word replaced by [PAD], keeping
-        [CLS] and [SEP]. Attributions are for the spam probability and are
-        summed over the embedding dimension, then merged into words.
+        Attributes the spam margin (spam logit minus ham logit), not the softmax
+        probability: the probability saturates near 0/1, so gradients vanish and
+        every word gets a weight near zero on confident predictions.
+
+        Baseline: [CLS]/[SEP] kept, every other token replaced by [PAD] or [MASK],
+        whichever scores less spam (a baseline that already looks like spam leaves
+        nothing to attribute). Weights are summed over the embedding dimension
+        and merged into words. convergence_delta is the relative completeness
+        error, see explain.completeness_error.
         """
         tf = self._tf
         encoded = self._encode(text)
@@ -81,10 +87,21 @@ class DistilBertClassifier:
         embedding_matrix = self._model.get_input_embeddings().weight
         special = {self._tokenizer.cls_token_id, self._tokenizer.sep_token_id}
         ids = input_ids.numpy()[0].tolist()
-        baseline_ids = [i if i in special else self._tokenizer.pad_token_id for i in ids]
-
         x = tf.gather(embedding_matrix, input_ids)  # (1, seq, dim)
-        baseline = tf.gather(embedding_matrix, tf.constant([baseline_ids]))
+
+        def margin(embeds, mask):
+            logits = self._model(input_ids=None, inputs_embeds=embeds, attention_mask=mask).logits
+            return logits[:, 1] - logits[:, 0]
+
+        candidates = []
+        for fill in (self._tokenizer.pad_token_id, self._tokenizer.mask_token_id):
+            if fill is None:
+                continue
+            ids_b = [i if i in special else fill for i in ids]
+            emb_b = tf.gather(embedding_matrix, tf.constant([ids_b]))
+            candidates.append((float(margin(emb_b, attention_mask).numpy()[0]), emb_b))
+        m_baseline, baseline = pick_baseline(candidates)
+        m_input = float(margin(x, attention_mask).numpy()[0])
         diff = x - baseline
 
         alphas = tf.linspace(0.0, 1.0, steps + 1)
@@ -95,27 +112,18 @@ class DistilBertClassifier:
             mask = tf.repeat(attention_mask, tf.shape(interpolated)[0], axis=0)
             with tf.GradientTape() as tape:
                 tape.watch(interpolated)
-                logits = self._model(input_ids=None, inputs_embeds=interpolated, attention_mask=mask).logits
-                spam = tf.nn.softmax(logits, axis=-1)[:, 1]
-            grads.append(tape.gradient(spam, interpolated))
+                out = margin(interpolated, mask)
+            grads.append(tape.gradient(out, interpolated))
         grads = tf.concat(grads, axis=0)
 
         # Trapezoidal rule over the path, then attribution = (x - baseline) * mean gradient.
         avg_grads = tf.reduce_mean((grads[:-1] + grads[1:]) / 2.0, axis=0, keepdims=True)
         token_scores = tf.reduce_sum(diff * avg_grads, axis=-1).numpy()[0].tolist()
 
-        def prob(embeds):
-            logits = self._model(input_ids=None, inputs_embeds=embeds, attention_mask=attention_mask).logits
-            return float(tf.nn.softmax(logits, axis=-1).numpy()[0][1])
-
-        p_input, p_baseline = prob(x), prob(baseline)
-        # IG completeness: attributions should sum to p(input) - p(baseline).
-        delta = abs(sum(token_scores) - (p_input - p_baseline))
-
         tokens = self._tokenizer.convert_ids_to_tokens(ids)
         return Explanation(
             method="integrated_gradients",
-            spam_probability=p_input,
+            spam_probability=self.spam_probability(text),
             words=merge_wordpieces(tokens, token_scores),
-            convergence_delta=delta,
+            convergence_delta=completeness_error(token_scores, m_input, m_baseline),
         )

@@ -59,3 +59,23 @@ def merge_wordpieces(tokens: list[str], scores: list[float]) -> list[WordAttribu
         else:
             words.append([token.removeprefix("##"), score])
     return [WordAttribution(word, round(float(weight), 6)) for word, weight in words]
+
+
+def completeness_error(scores: list[float], f_input: float, f_baseline: float) -> float:
+    """Relative IG completeness error on the spam margin.
+
+    Attributions should sum to f(input) - f(baseline); this returns
+    |sum - (f_input - f_baseline)| divided by |f_input - f_baseline|, so it is
+    comparable across inputs. If input and baseline score the same there is
+    nothing to attribute and the absolute error is returned.
+    """
+    gap = f_input - f_baseline
+    error = abs(sum(scores) - gap)
+    return error / abs(gap) if abs(gap) > 1e-9 else error
+
+
+def pick_baseline(candidates):
+    """From (spam_margin, baseline) pairs, pick the one that scores least like spam."""
+    if not candidates:
+        raise ValueError("no baseline candidates")
+    return min(candidates, key=lambda c: c[0])
