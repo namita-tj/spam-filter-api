@@ -7,6 +7,8 @@ Needs a real model: set OPENAI_API_KEY (or the Azure variables) like the API doe
 
 import argparse
 import json
+import re
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -36,17 +38,28 @@ def score(predictions: list[int | None], labels: list[int]) -> dict:
     }
 
 
+def describe_error(exc: BaseException) -> str:
+    """Exception type and message, from the underlying cause if there is one. Keys are masked."""
+    root = exc.__cause__ or exc
+    text = f"{type(root).__name__}: {root}"
+    return re.sub(r"(sk-|key-)[A-Za-z0-9_*.\-]+", r"\1***", text)[:300]
+
+
 def run_version(settings: Settings, version: str, cases: list[dict]) -> dict:
     llm = build_llm_classifier(replace(settings, prompt_version=version))
     if llm is None:
         raise SystemExit("No LLM configured: set OPENAI_API_KEY or the Azure variables.")
     preds: list[int | None] = []
+    first_error = None
     for case in cases:
         try:
             preds.append(1 if llm.classify(case["subject"], case["body"]).label == "spam" else 0)
-        except LLMError:
+        except LLMError as exc:
+            first_error = first_error or describe_error(exc)
             preds.append(None)
-    return score(preds, [c["label"] for c in cases])
+    result = score(preds, [c["label"] for c in cases])
+    result["first_error"] = first_error
+    return result
 
 
 def to_markdown(results: dict[str, dict]) -> str:
@@ -73,6 +86,14 @@ def main() -> None:
     settings = Settings.from_env()
     cases = load_cases(args.cases)
     results = {v: run_version(settings, v, cases) for v in args.versions}
+    for version, r in results.items():
+        if r["first_error"]:
+            print(
+                f"{version}: {r['failed']} of {r['n']} calls failed. First error: {r['first_error']}",
+                file=sys.stderr,
+            )
+    if all(r["failed"] == r["n"] for r in results.values()):
+        raise SystemExit("Every call failed for every version; no table written.")
     table = to_markdown(results)
     print(table)
     if args.out:
